@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Mr Ribs CRM</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Login overlay (2 pasos) -->
+    <div class="role-overlay" id="role-overlay">
+
+      <!-- Paso 1: elegir rol -->
+      <div class="role-card" id="step-choose">
+        <div class="brand-mark role-brand-mark">MR</div>
+        <h2>Mr Ribs CRM</h2>
+        <p class="muted">Selecciona tu acceso</p>
+        <div class="role-buttons">
+          <button class="role-btn" data-role="admin">
+            <strong>Administrador</strong>
+            <small>CRM · Reportes · Configuracion</small>
+          </button>
+          <button class="role-btn" data-role="mesero">
+            <strong>Mesero</strong>
+            <small>POS · Mesas · Cocina</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paso 2: ingresar credencial -->
+      <div class="role-card" id="step-credential" style="display:none">
+        <button class="ghost-button" id="back-to-roles" style="margin-bottom:20px">&#8592; Atras</button>
+        <div class="brand-mark role-brand-mark" id="credential-icon">MR</div>
+        <h2 id="credential-title">Contraseña</h2>
+        <p class="muted" id="credential-hint">Ingresa la contraseña de administrador</p>
+        <div class="login-error" id="login-error" style="display:none"></div>
+        <input class="login-input" id="credential-input" type="password" autocomplete="current-password" />
+        <button class="primary-button full" id="login-submit" style="margin-top:14px">Entrar</button>
+      </div>
+
+    </div>
+
+    <!-- Modal de pago -->
+    <div class="modal-overlay" id="payment-modal" style="display:none">
+      <div class="modal-card">
+        <div class="panel-header" style="margin-bottom:24px">
+          <div>
+            <p class="eyebrow">Total a cobrar</p>
+            <div class="modal-total" id="modal-total">$0</div>
+          </div>
+          <button class="ghost-button" id="cancel-payment">Cancelar</button>
+        </div>
+        <p class="muted" style="margin-bottom:14px">Selecciona el metodo de pago</p>
+        <div class="payment-methods" id="payment-methods"></div>
+      </div>
+    </div>
+
+    <!-- Sidebar backdrop for mobile -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">MR</div>
+          <div>
+            <strong>Mr Ribs CRM</strong>
+            <span id="tenant-label">Restaurante piloto</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Secciones">
+          <button class="nav-item active" data-view="dashboard" data-roles="admin">Dashboard</button>
+          <button class="nav-item" data-view="pos"       data-roles="mesero,admin">Punto de venta</button>
+          <button class="nav-item" data-view="tables"    data-roles="mesero,admin">Mesas</button>
+          <button class="nav-item" data-view="kitchen"   data-roles="mesero,admin">Cocina</button>
+          <button class="nav-item" data-view="customers" data-roles="admin">Clientes</button>
+          <button class="nav-item" data-view="inventory" data-roles="admin">Inventario</button>
+          <button class="nav-item" data-view="staff"     data-roles="admin">Empleados</button>
+          <button class="nav-item" data-view="cash"      data-roles="admin">Caja</button>
+          <button class="nav-item" data-view="settings"  data-roles="admin">Menu</button>
+        </nav>
+
+        <div class="sidebar-card">
+          <span>Cuenta SaaS</span>
+          <strong id="plan-label">SaaS Pro</strong>
+          <p id="branch-label">Sucursal Matriz · Usuario Admin</p>
+          <button class="ghost-button full" id="change-role-button" style="margin-top:12px;font-size:13px;">Cambiar rol</button>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Operacion en vivo</p>
+            <h1 id="page-title">Dashboard</h1>
+          </div>
+          <button class="icon-button hamburger-button" id="hamburger-button" title="Menu" aria-label="Abrir menu">&#9776;</button>
+          <div class="topbar-actions">
+            <button class="icon-button" title="Buscar">?</button>
+            <button class="ghost-button" id="shift-button">Turno abierto</button>
+            <button class="primary-button" id="new-order-button">Nueva orden</button>
+          </div>
+        </header>
+
+        <section class="view active" id="dashboard">
+          <div class="metrics-grid">
+            <article class="metric">
+              <span>Ventas hoy</span>
+              <strong id="metric-sales">$0</strong>
+              <small id="metric-sales-note">Ventas guardadas</small>
+            </article>
+            <article class="metric">
+              <span>Ordenes abiertas</span>
+              <strong id="metric-open-orders">0</strong>
+              <small id="metric-kitchen-note">0 en cocina</small>
+            </article>
+            <article class="metric">
+              <span>Mesas ocupadas</span>
+              <strong id="metric-tables">0/0</strong>
+              <small id="metric-table-note">0% ocupacion</small>
+            </article>
+            <article class="metric">
+              <span>Ticket promedio</span>
+              <strong id="metric-average">$0</strong>
+              <small>Meta $420</small>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <article class="panel wide">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Ventas por hora</p>
+                  <h2>Demanda del dia</h2>
+                </div>
+                <button class="ghost-button">Ver reporte</button>
+              </div>
+              <div class="bar-chart" aria-label="Grafica de ventas por hora">
+                <span style="height: 36%"></span>
+                <span style="height: 52%"></span>
+                <span style="height: 44%"></span>
+                <span style="height: 78%"></span>
+                <span style="height: 92%"></span>
+                <span style="height: 66%"></span>
+                <span style="height: 84%"></span>
+                <span style="height: 48%"></span>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Top menu</p>
+                  <h2>Mas vendido</h2>
+                </div>
+              </div>
+              <div class="ranking-list" id="top-products"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Alertas</p>
+                  <h2>Atencion</h2>
+                </div>
+              </div>
+              <div class="alert-list">
+                <div><strong>Costilla BBQ</strong><span>Stock bajo: 8 porciones</span></div>
+                <div><strong>Mesa 7</strong><span>18 min esperando bebidas</span></div>
+                <div><strong>Caja</strong><span>Corte pendiente a las 5:00 PM</span></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="pos">
+          <div class="pos-layout">
+            <div class="product-zone">
+              <div class="section-toolbar">
+                <div class="pos-controls">
+                  <div class="order-mode">
+                    <button class="mode-button active" data-order-type="Comer aqui">Comer aqui</button>
+                    <button class="mode-button" data-order-type="Para llevar">Para llevar</button>
+                    <select id="table-select" aria-label="Mesa del pedido"></select>
+                  </div>
+                  <div class="segmented" id="category-tabs"></div>
+                  <div class="filter-row">
+                    <select id="category-select" aria-label="Categoria del menu"></select>
+                    <input id="product-search" type="search" placeholder="Buscar producto" />
+                    <button class="ghost-button" id="show-all-products">Todo el menu</button>
+                  </div>
+                  <p class="muted" id="product-count"></p>
+                </div>
+                <button class="ghost-button" id="reset-menu-button">Restaurar menu real</button>
+              </div>
+              <div class="product-grid" id="product-grid"></div>
+            </div>
+            <aside class="ticket-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Mesa 6</p>
+                  <h2 id="current-ticket-title">Ticket abierto</h2>
+                </div>
+                <span class="status preparing" id="current-ticket-status">Nuevo</span>
+              </div>
+              <div class="ticket-items" id="ticket-items"></div>
+              <div class="ticket-summary">
+                <div><span>Subtotal</span><strong id="ticket-subtotal">$0</strong></div>
+                <div class="total"><span>Total</span><strong id="ticket-total">$0</strong></div>
+              </div>
+              <div class="ticket-actions">
+                <button class="ghost-button" id="send-kitchen-button">Enviar cocina</button>
+                <button class="primary-button" id="charge-ticket-button">Cobrar</button>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="tables">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">Salon principal</p>
+              <h2>Mapa de mesas</h2>
+            </div>
+            <button class="primary-button" id="open-table-button">Abrir mesa</button>
+          </div>
+          <div class="tables-grid" id="tables-grid"></div>
+        </section>
+
+        <section class="view" id="kitchen">
+          <div class="kanban" id="kitchen-board"></div>
+        </section>
+
+        <section class="view" id="customers">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">CRM</p>
+              <h2>Clientes y lealtad</h2>
+            </div>
+            <button class="primary-button" id="new-customer-button">Nuevo cliente</button>
+          </div>
+          <div class="table-panel">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Telefono</th>
+                  <th>Visitas</th>
+                  <th>Puntos</th>
+                  <th>Preferencia</th>
+                </tr>
+              </thead>
+              <tbody id="customers-table"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="view" id="inventory">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">Stock</p>
+              <h2>Inventario critico</h2>
+            </div>
+            <button class="primary-button" id="purchase-order-button">Orden de compra</button>
+          </div>
+          <div class="inventory-grid" id="inventory-grid"></div>
+        </section>
+
+        <section class="view" id="staff">
+          <div class="staff-grid" id="staff-grid"></div>
+        </section>
+
+        <section class="view" id="cash">
+          <div class="cash-layout">
+            <article class="panel">
+              <p class="eyebrow">Caja actual</p>
+              <h2>Turno vespertino</h2>
+              <div class="cash-total" id="cash-total">$0</div>
+              <div class="cash-lines">
+                <div><span>Efectivo</span><strong id="cash-cash">$0</strong></div>
+                <div><span>Tarjeta</span><strong id="cash-card">$0</strong></div>
+                <div><span>Transferencia</span><strong id="cash-transfer">$0</strong></div>
+              </div>
+              <button class="primary-button full" id="close-shift-button">Cerrar caja</button>
+            </article>
+            <article class="panel wide">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Movimientos</p>
+                  <h2>Entradas y salidas</h2>
+                </div>
+              </div>
+              <div class="movement-list">
+                <div><span>Venta mesa 4</span><strong>+$742</strong></div>
+                <div><span>Compra hielo</span><strong>-$320</strong></div>
+                <div><span>Venta para llevar</span><strong>+$510</strong></div>
+                <div><span>Salida de caja</span><strong>-$900</strong></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="settings">
+          <div class="section-toolbar">
+            <div>
+              <p class="eyebrow">Configuracion</p>
+              <h2>Menu de Mr Ribs</h2>
+            </div>
+            <button class="primary-button" id="new-product-button">Agregar producto</button>
+          </div>
+          <div class="menu-admin" id="menu-admin"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
